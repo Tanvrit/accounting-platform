@@ -28,12 +28,23 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
-        // Tanvrit SDK + core — Cloudflare Worker proxy (R2-first), no credentials.
-        maven { url = uri("https://maven.tanvrit.com") }
-        // mavenLocal LAST (supply-chain hygiene): remote/pinned coordinates win;
-        // mavenLocal only resolves versions the remotes don't have, so a stale or
-        // poisoned local artifact can never shadow a genuinely published one.
-        mavenLocal()
+        // com.tanvrit resolves ONLY from the Tanvrit SDK proxy (no credentials
+        // required) and, last, mavenLocal; no other repository is ever asked for
+        // it. Gradle tries repositories in order, and a host that errors instead
+        // of answering 404 fails the lookup even when a later repository has the
+        // artifact, so a Google/jitpack/Central blip used to fail SDK resolution.
+        // Remote first: a stale ~/.m2 copy of a coordinate that is already
+        // published must never shadow the bytes CI resolves from maven.tanvrit.com
+        // (that is how a local build goes green against artifacts CI will never
+        // see); an unpublished version 404s on the remote and falls through to
+        // mavenLocal for local SDK iteration.
+        exclusiveContent {
+            forRepositories(
+                maven { url = uri("https://maven.tanvrit.com") },
+                mavenLocal(),
+            )
+            filter { includeGroupAndSubgroups("com.tanvrit") }
+        }
     }
 }
 
