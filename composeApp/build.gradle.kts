@@ -254,6 +254,7 @@ android {
 
     buildTypes {
         getByName("release") {
+            ndk.debugSymbolLevel = "SYMBOL_TABLE"
             isMinifyEnabled = false
             val keystorePath = System.getenv("RELEASE_STORE_FILE")
             if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
